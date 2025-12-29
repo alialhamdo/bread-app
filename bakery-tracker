@@ -1,0 +1,251 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Trash2, Save, Calendar } from 'lucide-react';
+
+const BakeryTracker = () => {
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [items, setItems] = useState([
+    { id: 1, name: '', received: 0, returned: 0, price: 0, notes: '' }
+  ]);
+
+  const addItem = () => {
+    setItems([...items, {
+      id: Date.now(),
+      name: '',
+      received: 0,
+      returned: 0,
+      price: 0,
+      notes: ''
+    }]);
+  };
+
+  const removeItem = (id) => {
+    if (items.length > 1) {
+      setItems(items.filter(item => item.id !== id));
+    }
+  };
+
+  const updateItem = (id, field, value) => {
+    setItems(items.map(item => 
+      item.id === id ? { ...item, [field]: value } : item
+    ));
+  };
+
+  const calculateSold = (received, returned) => {
+    return Math.max(0, received - returned);
+  };
+
+  const calculateReceivedValue = (received, price) => {
+    return (received * price).toFixed(2);
+  };
+
+  const calculateReturnedValue = (returned, price) => {
+    return (returned * price).toFixed(2);
+  };
+
+  const calculateNetSales = (received, returned, price) => {
+    return ((received - returned) * price).toFixed(2);
+  };
+
+  const totals = items.reduce((acc, item) => {
+    const received = Number(item.received) || 0;
+    const returned = Number(item.returned) || 0;
+    const price = Number(item.price) || 0;
+    
+    return {
+      received: acc.received + received,
+      returned: acc.returned + returned,
+      sold: acc.sold + calculateSold(received, returned),
+      receivedValue: acc.receivedValue + Number(calculateReceivedValue(received, price)),
+      returnedValue: acc.returnedValue + Number(calculateReturnedValue(returned, price)),
+      netSales: acc.netSales + Number(calculateNetSales(received, returned, price))
+    };
+  }, { received: 0, returned: 0, sold: 0, receivedValue: 0, returnedValue: 0, netSales: 0 });
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-50 p-4" dir="rtl">
+      <div className="max-w-7xl mx-auto">
+        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-3xl font-bold text-amber-800">نظام حساب المخبز اليومي</h1>
+            <div className="flex items-center gap-2">
+              <Calendar className="text-amber-600" />
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="border border-amber-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-amber-100">
+                  <th className="border border-amber-300 p-2 text-sm">التاريخ/اليوم</th>
+                  <th className="border border-amber-300 p-2 text-sm">نوع الخبز</th>
+                  <th className="border border-amber-300 p-2 text-sm">الكمية المستلمة</th>
+                  <th className="border border-amber-300 p-2 text-sm">الكمية المسترجعة</th>
+                  <th className="border border-amber-300 p-2 text-sm">الكمية المباعة</th>
+                  <th className="border border-amber-300 p-2 text-sm">سعر القطعة (€)</th>
+                  <th className="border border-amber-300 p-2 text-sm">قيمة المستلم (€)</th>
+                  <th className="border border-amber-300 p-2 text-sm">قيمة المسترجع (€)</th>
+                  <th className="border border-amber-300 p-2 text-sm">صافي البيع (€)</th>
+                  <th className="border border-amber-300 p-2 text-sm">ملاحظات</th>
+                  <th className="border border-amber-300 p-2 text-sm">إجراء</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const received = Number(item.received) || 0;
+                  const returned = Number(item.returned) || 0;
+                  const price = Number(item.price) || 0;
+                  const sold = calculateSold(received, returned);
+                  const receivedValue = calculateReceivedValue(received, price);
+                  const returnedValue = calculateReturnedValue(returned, price);
+                  const netSales = calculateNetSales(received, returned, price);
+
+                  return (
+                    <tr key={item.id} className="hover:bg-amber-50">
+                      <td className="border border-amber-200 p-2 text-center text-sm">
+                        {new Date(date).toLocaleDateString('ar-SA', { weekday: 'short' })}
+                      </td>
+                      <td className="border border-amber-200 p-2">
+                        <input
+                          type="text"
+                          value={item.name}
+                          onChange={(e) => updateItem(item.id, 'name', e.target.value)}
+                          placeholder="مثال: خبز فرنسي"
+                          className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                      </td>
+                      <td className="border border-amber-200 p-2">
+                        <input
+                          type="number"
+                          min="0"
+                          value={item.received}
+                          onChange={(e) => updateItem(item.id, 'received', e.target.value)}
+                          className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 text-center"
+                        />
+                      </td>
+                      <td className="border border-amber-200 p-2">
+                        <input
+                          type="number"
+                          min="0"
+                          value={item.returned}
+                          onChange={(e) => updateItem(item.id, 'returned', e.target.value)}
+                          className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 text-center"
+                        />
+                      </td>
+                      <td className="border border-amber-200 p-2 text-center font-semibold bg-green-50">
+                        {sold}
+                      </td>
+                      <td className="border border-amber-200 p-2">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.price}
+                          onChange={(e) => updateItem(item.id, 'price', e.target.value)}
+                          className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 text-center"
+                        />
+                      </td>
+                      <td className="border border-amber-200 p-2 text-center bg-blue-50">
+                        {receivedValue}
+                      </td>
+                      <td className="border border-amber-200 p-2 text-center bg-red-50">
+                        {returnedValue}
+                      </td>
+                      <td className="border border-amber-200 p-2 text-center font-bold bg-green-100">
+                        {netSales}
+                      </td>
+                      <td className="border border-amber-200 p-2">
+                        <input
+                          type="text"
+                          value={item.notes}
+                          onChange={(e) => updateItem(item.id, 'notes', e.target.value)}
+                          placeholder="تلف، عرض..."
+                          className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        />
+                      </td>
+                      <td className="border border-amber-200 p-2 text-center">
+                        <button
+                          onClick={() => removeItem(item.id)}
+                          className="text-red-500 hover:text-red-700 disabled:opacity-50"
+                          disabled={items.length === 1}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="bg-amber-200 font-bold">
+                  <td colSpan="2" className="border border-amber-300 p-2 text-center">
+                    الإجمالي
+                  </td>
+                  <td className="border border-amber-300 p-2 text-center">
+                    {totals.received}
+                  </td>
+                  <td className="border border-amber-300 p-2 text-center">
+                    {totals.returned}
+                  </td>
+                  <td className="border border-amber-300 p-2 text-center">
+                    {totals.sold}
+                  </td>
+                  <td className="border border-amber-300 p-2 text-center">
+                    -
+                  </td>
+                  <td className="border border-amber-300 p-2 text-center">
+                    {totals.receivedValue.toFixed(2)} €
+                  </td>
+                  <td className="border border-amber-300 p-2 text-center">
+                    {totals.returnedValue.toFixed(2)} €
+                  </td>
+                  <td className="border border-amber-300 p-2 text-center bg-green-200">
+                    {totals.netSales.toFixed(2)} €
+                  </td>
+                  <td colSpan="2" className="border border-amber-300 p-2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div className="flex gap-4 mt-6">
+            <button
+              onClick={addItem}
+              className="flex items-center gap-2 bg-amber-600 text-white px-6 py-2 rounded hover:bg-amber-700 transition"
+            >
+              <Plus size={20} />
+              إضافة صنف جديد
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow-lg p-6">
+          <h2 className="text-xl font-bold text-amber-800 mb-4">شرح الأعمدة</h2>
+          <div className="grid md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <p className="mb-2"><span className="font-semibold">التاريخ/اليوم:</span> يوم الاستلام</p>
+              <p className="mb-2"><span className="font-semibold">نوع الخبز:</span> اسم كل نوع من الخبز</p>
+              <p className="mb-2"><span className="font-semibold">الكمية المستلمة:</span> عدد الأرغفة/القطع التي جلبها التاجر</p>
+              <p className="mb-2"><span className="font-semibold">الكمية المسترجعة:</span> عدد الأرغفة التي أخذها التاجر من اليوم السابق</p>
+              <p className="mb-2"><span className="font-semibold">الكمية المباعة:</span> تحسب تلقائيًا = المستلمة − المسترجعة</p>
+            </div>
+            <div>
+              <p className="mb-2"><span className="font-semibold">سعر القطعة:</span> السعر باليورو لكل قطعة</p>
+              <p className="mb-2"><span className="font-semibold">قيمة المستلم:</span> المستلمة × سعر القطعة</p>
+              <p className="mb-2"><span className="font-semibold">قيمة المسترجع:</span> المسترجعة × سعر القطعة</p>
+              <p className="mb-2"><span className="font-semibold">صافي البيع:</span> قيمة المستلم − قيمة المسترجع</p>
+              <p className="mb-2"><span className="font-semibold">ملاحظات:</span> أي معلومات إضافية (تلف، عروض، خصومات...)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default BakeryTracker;
